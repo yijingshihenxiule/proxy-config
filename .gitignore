@@ -1,0 +1,10 @@
+# 本地发布配置与含节点账密的主配置（严禁上传 GitHub，彻底防泄露）
+publish.config.json
+src/main.yaml
+dist/main.yaml
+
+.idea/
+__pycache__/
+*.tmp
+*.bak
+.scratch/

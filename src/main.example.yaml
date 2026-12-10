@@ -1,0 +1,316 @@
+# =============================================================================
+# Shadowrocket v2.2 -> Mihomo（规则-only，无节点）— 主配置
+# 来源：Shadowrocket-rules-merged-v2.2.txt（52,838 条规则）
+# 转换日期：2026-11-30
+#
+# 【四文件分工 — 规则和节点彻底分开】
+#   Shadowrocket-v2.2-main.yaml            <- 本文件：节点 + DNS + 代理组 + 规则引用
+#   Shadowrocket-v2.2-rules-reject.yaml    <- 规则文件：去广告 / 追踪拦截（REJECT）
+#   Shadowrocket-v2.2-rules-direct.yaml    <- 规则文件：大陆公司主域名直连（DIRECT）
+#   Shadowrocket-v2.2-rules-proxy.yaml     <- 规则文件：强制走代理（PROXY）
+#   改规则：只改上面三个规则文件，保存后在客户端里重载配置即可，主配置不用动。
+#   换节点：只改本文件 proxy-providers 里 my-nodes 的 url，规则文件不用动。
+#   四个文件必须放在同一个文件夹里。
+#
+# 【相对路径说明 — 重要，已用真 Mihomo 1.19.34 实测】
+#   下面 rule-providers 用的 path: ./Shadowrocket-v2.2-rules-*.yaml，
+#   Mihomo 是按核心的 home 目录来解析相对路径的，不是按配置文件所在的文件夹，
+#   也不是按启动时的 shell 目录。命令行用 -d <文件夹> 启动时，home 目录就是那个
+#   文件夹；不加 -d 时默认是 ~/.config/mihomo。
+#   Clash Verge / Clash Mi / FlClash 等客户端导入本地配置时，一般会把 home 目录
+#   设成配置文件所在的文件夹，所以四个文件放在一起时 ./ 写法通常能直接找到。
+#   如果客户端报错说规则文件找不到（例如 open .../Shadowrocket-v2.2-rules-reject.yaml:
+#   no such file or directory），就把 path 改成规则文件的绝对路径
+#   （例如 Windows 上 C:/Users/你的用户名/.../Shadowrocket-v2.2-rules-reject.yaml）。
+#
+# 【主配置 rules: 顶部的两条 DisneyPlus 规则】
+#   DOMAIN-SUFFIX,disneyplus.bn5x.net,PROXY 和
+#   DOMAIN-SUFFIX,disneyplus.com.ssl.sc.omtrdc.net,PROXY
+#   之所以单独放在主配置最前面，是因为它们是 bn5x.net / omtrdc.net 这两个广告
+#   域名的子域名，而原文件里这两条 PROXY 规则在 REJECT 规则之前（原文件约 1690 行，
+#   REJECT 在约 9654 行和 33382 行）。如果把它们放进 PROXY 规则文件，Mihomo 会
+#   先匹配 REJECT 规则集，效果就变了。放主配置顶部可以保持和原来完全一致。
+#   （已用脚本对全部 105,547 个测试域名/IP 做过首条匹配对比，0 处不一致。）
+#
+# 【未转换的内容（Mihomo 没有对应功能）】
+# - [MITM]（hostname = *.google.cn,*.googlevideo.com）：Mihomo 没有中间人解密，
+#   本文件不做任何解密，也不装证书。原规则里的 MITM 只用于 google.cn 跳转，
+#   与去广告无关，不影响使用。
+# - [URL Rewrite]（google.cn -> google.com 302）：Mihomo 没有 URL 重写，跳过。
+#   Google 相关域名本来就是 PROXY，不影响访问。
+# - block-quic = all-proxy：Mihomo 没有同名字段，无法直接对应。已知缺口：
+#   QUIC（UDP 443）流量可能绕过代理规则；如需处理，可在客户端里用 TUN 相关
+#   设置处理，或接受这一缺口。
+# - hijack-dns = 8.8.8.8:53：Mihomo 没有劫持 DNS 字段，DNS 用下面 dns: 部分的
+#   DoH 代替。
+#
+# 【DNS 说明】
+# Shadowrocket 的 dns-server 后缀 #proxy 是“走代理解析”的标记，Mihomo 没有这个
+# 写法，已去掉后缀；代理节点的域名解析改由 proxy-server-nameserver 负责，含义不变。
+# DNS 来源与原文件一致：主 DNS cloudflare-dns.com，备用 dns.google，
+# 代理 DNS dns.alidns.com。
+# 【多个机场 / 多个家宽节点】
+#   多机场：下面 proxy-providers 里 my-nodes-b 是第二个机场的占位，
+#   把它的 url 换成第二个订阅链接就行；有第三个就再复制一份改名（my-nodes-c）。
+#   每个机场对应 proxy-groups 里一个分组（机场1、机场2），分组名随便起，建议用机场真名；
+#   新加机场就照抄一个分组，use 里写那个 provider 的 key，再在 FRONT 和 PROXY 的
+#   proxies 里各加一行分组名。改 provider 的 key 名时，只改它自己那个分组的 use，
+#   FRONT / PROXY 引用的分组名不用动。
+#   订阅的缓存文件不用写 path，Mihomo 会按订阅链接的 MD5 自动生成缓存文件名，
+#   所以改 key 不用再去改 path。
+#   多家宽：下面 proxies 里 home-residential-2 是第二个落地节点的占位，
+#   按第一个的格式填地址端口；有第三个就再复制一份改名，并在 PROXY 组的 proxies 里加一行。
+#   用法：先点进 机场1 / 机场2 分组选好节点，再在 FRONT 里选是哪个机场分组，
+#   PROXY 里选家宽节点就是走链，选机场分组就是单节点直连。
+# 【引用说明 — 改一处，别处跟着变】
+#   下面两个订阅的 health-check 是同一份，用 YAML 锚点写的：第一个写
+#   health-check: &hc 定义一次，第二个写 health-check: *hc 引用它，
+#   改健康检查只改第一处就行。rule-providers 那三行的 path 不能省，
+#   因为它们是 file 类型，path 就是规则文件本身的位置，不是缓存。
+# 【链式代理 — 订阅节点在前，家宽 IP 落地】
+#   链路：流量 → FRONT 组里选的机场分组 → 该分组当前选中的订阅节点 → home-residential（家宽 IP 节点）→ 目标网站
+#   网站看到的出口 IP 就是家宽 IP。用法：在客户端的代理页里，
+#   先点进 机场1 / 机场2 分组选好节点，再在 FRONT 组里选是哪个机场分组，
+#   最后在 PROXY 组里选 home-residential，就走链；
+#   在 PROXY 组里直接选机场分组，就走单节点，不走链。
+#   注意：FRONT 组里不要选 home-residential，那会自己连自己成死循环。
+#   home-residential 是 Shadowsocks 节点：server / port / cipher / password 四项
+#   按你的节点信息填，cipher 是加密方式，最常见的是 aes-256-gcm，如果你的节点
+#   用的是 2022 协议，就改成 2022-blake3-aes-256-gcm（密码就是那个长密钥）。
+#   dialer-proxy: FRONT 的意思是 home-residential 出站时先走 FRONT 组当前选中的节点；
+#   如果 Mihomo 报错说 dialer-proxy 不认组名，就把 FRONT 换成订阅里那个节点的准确名字。
+# =============================================================================
+
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+# 261209 gemini carbon增加sniffer，防止部分写死 IP 或自带 DoH 的软件绕过 Fake-IP 后无法命中去广告与域名分流规则
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+
+dns:
+  enable: true
+  ipv6: false
+  # ★ 关键：让 DNS 请求严格遵守下方分流规则（海外 DoH 强制走代理隧道，彻底杜绝 DNS 泄露与污染）
+  respect-rules: true
+  # ★ fake-ip（2026-12-07）：应用查域名时先拿到一个假 IP，连接时 Mihomo 再按域名走规则，
+  # 不依赖嗅探；对不认系统代理的程序（Antigravity 的 Go 后台）和 TUN 模式尤其有用。
+  # GEOIP,CN,DIRECT 在 fake-ip 下照样工作（Mihomo 会为匹配单独做一次真实解析）。
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "+.local"
+    - "*.arpa"
+    - "time.*.com"
+    - "ntp.*.com"
+    - "+.ntp.org.cn"
+    - "dns.msftncsi.com"
+    - "*.msftncsi.com"
+    - "www.msftconnecttest.com"      # 防止 Windows 网络图标变“小地球”
+    - "localhost.ptlogin2.qq.com"    # 防止 QQ/TIM 网页快捷登录失效
+  # 纯 IP 引导 DNS：仅用于解析下方阿里/腾讯 DoH 自身的域名
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  # 解析机场节点服务器域名专用（固定直连）
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  # 所有最终命中 DIRECT 的连接在直连拨号时使用国内 DoH，确保拿到国内最快 CDN IP
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  nameserver-policy:
+    "geosite:cn,private":
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
+  # 海外默认 DoH：直接写 IP 型 DoH（官方支持 TLS 证书校验），配合下方规则走 PROXY，无需 fallback
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+
+proxies:
+  # ★ 链式代理的落地节点（家宽 IP）— 按实际情况填下面三项；不填的话链不可用，
+  # 但不影响 PROXY 组里订阅节点的正常使用      
+  # - name: AaITR
+  #   type: ss
+  #   server: "REDACTED"
+  #   port: 10000
+  #   cipher: 2022-blake3-aes-256-gcm
+  #   password: "REDACTED"
+  #   udp: true
+  #   dialer-proxy: FRONT
+  # ★ 第二个家宽落地节点占位 — 按上面那个的格式填；不用就整段删掉
+  - name: IPRoyal
+    type: socks5
+    server: "REDACTED"
+    port: 10000
+    username: "REDACTED"
+    password: "REDACTED"
+    udp: true
+    dialer-proxy: FRONT
+
+proxy-providers:
+  ssrdog:
+    type: http
+    # ★ 把你的订阅链接粘贴到下面这一行，替换引号里的文字（不要留中文占位）；在填好之前，代理组是空的
+    url: "REDACTED_SUBSCRIPTION_URL"
+    # ssrdog 必须在直连状态下才能拉取
+    proxy: DIRECT
+    interval: 3600
+    header:
+      User-Agent:
+        - "clash-verge/v2.2.3"
+    health-check: &hc
+      enable: true
+      interval: 600
+      url: http://www.gstatic.com/generate_204
+
+  # ★ 第二个机场订阅占位 — 把 url 换成第二个订阅链接；不用就整段删掉
+  ferrari:
+    type: http
+    url: "REDACTED_SUBSCRIPTION_URL"
+    interval: 3600
+    health-check: *hc
+
+  happyvless:
+    type: http
+    url: "REDACTED_SUBSCRIPTION_URL"
+    interval: 3600
+    health-check: *hc
+
+proxy-groups:
+  # ★ 机场分组（2026-12-06）：每个订阅一个分组，分组名就是机场名（随便起，建议用机场真名）
+  # 代理页里每个分组是一张卡，点进 机场1 只看到机场1 自己的节点，不再是几十个节点平铺。
+  # 新加机场：上面加一个 provider，下面照抄一个分组（use 里写那个 provider 的 key），
+  # 再在 FRONT 和 PROXY 的 proxies 里加一行分组名。单个节点（proxies: 里手填的）
+  # 不用分组，直接把名字写进 FRONT / PROXY 的 proxies 列表就行，本来就只有一条。
+  - name: SSRDOG
+    type: select
+    use:
+      - ssrdog
+  - name: Ferrari
+    type: select
+    use:
+      - ferrari
+  - name: HappyVless
+    type: select
+    use:
+      - happyvless
+  # FRONT：链式代理的前置节点，从订阅里选一个（见顶部注释）
+  - name: FRONT
+    type: select
+    proxies:
+      - SSRDOG
+      - Ferrari
+      - HappyVless
+  # 落地节点选择
+  - name: PROXY
+    type: select
+    proxies:
+      # 选 机场1 / 机场2 / 前置节点 就是单节点直连（走该分组当前选中的节点）；选家宽节点就是走链
+      - SSRDOG
+      - Ferrari
+      - HappyVless
+      - IPRoyal
+      # - home-residential-2
+  # ★ 新增：境外 CN-KYC 银行专用浏览器策略组（默认 DIRECT 走自家国内宽带）
+  - name: BANK-DIRECT
+    type: select
+    proxies:
+      - DIRECT
+      - PROXY
+  # 注意：这里故意不定义 DIRECT / REJECT 代理组。Mihomo 里 DIRECT 和 REJECT 是
+  # 内置动作，rules: 里写 RULE-SET,xxx,DIRECT / REJECT 就是直接用它们；如果再定义
+  # 同名的 type: direct / type: reject 组，Mihomo 1.19.x 会报
+  # "proxy group: REJECT: `use` or `proxies` missing" 而拒绝加载（已实测）。
+  # 同样不要写 proxies: [DIRECT] / [REJECT]，那会被判成代理组自引用死循环。
+
+rule-providers:
+  reject-domain:
+    type: file
+    behavior: domain
+    format: mrs
+    path: ./reject-domain.mrs
+    interval: 86400
+  reject-ip:
+    type: file
+    behavior: ipcidr
+    format: mrs
+    path: ./reject-ip.mrs
+    interval: 86400
+  direct:
+    type: file
+    behavior: classical
+    format: yaml
+    path: ./direct.yaml
+    interval: 86400
+  proxy:
+    type: file
+    behavior: classical
+    format: yaml
+    path: ./proxy.yaml
+    interval: 86400
+
+rules:
+  # 1. 确保国内外 DoH 服务器与 Mihomo 自身拉取订阅的路由绝对明确，杜绝冷启动死锁与机场订阅风控
+  - DOMAIN,dns.alidns.com,DIRECT
+  - DOMAIN,doh.pub,DIRECT
+  - IP-CIDR,1.1.1.1/32,PROXY,no-resolve
+  - IP-CIDR,8.8.8.8/32,PROXY,no-resolve
+  - IN-TYPE,INNER,DIRECT
+
+  # 2. 本机与全部局域网/私有地址直连（涵盖 127/192.168/10/172.16 以及组播、Tailscale 等全部内网段）
+  - GEOSITE,private,DIRECT
+  - GEOIP,private,DIRECT,no-resolve
+
+  # 2.5 ★ 银行专用浏览器（Edge）整进程直连（同时兼容 Windows 与 macOS；iOS 自动忽略进程规则）
+  - PROCESS-NAME,msedge.exe,BANK-DIRECT
+  - PROCESS-NAME,Microsoft Edge,BANK-DIRECT
+
+  # 3. 防 WebRTC STUN 侧信道泄露（针对 Chrome 全端口兜底；Windows/macOS 均覆盖）
+  - AND,((OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,Google Chrome),(PROCESS-NAME,Google Chrome Helper))),(NETWORK,udp),(DST-PORT,443)),REJECT
+  - AND,((OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,Google Chrome),(PROCESS-NAME,Google Chrome Helper))),(NETWORK,udp)),PROXY
+
+  # 4. DisneyPlus 特例放行（必须在 reject 之前）
+  - DOMAIN-SUFFIX,disneyplus.bn5x.net,PROXY
+  - DOMAIN-SUFFIX,disneyplus.com.ssl.sc.omtrdc.net,PROXY
+
+  # 5. 去广告拦截（二进制 .mrs 前缀树，iOS 内存 < 3MB，绝不触发 DNS 解析）
+  - RULE-SET,reject-domain,REJECT
+  - RULE-SET,reject-ip,REJECT,no-resolve
+
+  # 6. 自定义大陆直连
+  - RULE-SET,direct,DIRECT
+
+  # 7. 补齐 block-quic = all-proxy：非 CN 流量的 UDP 443 拒绝，迫使浏览器秒退回 TCP 443
+  - AND,((NETWORK,udp),(DST-PORT,443),(NOT,((GEOSITE,cn)))),REJECT
+
+  # 8. 自定义强制代理
+  - RULE-SET,proxy,PROXY,no-resolve
+
+  # 9. 国内外权威域名库分流（99% 网站在此直接按域名秒判，无需触发本地 DNS 查 IP）
+  - GEOSITE,cn,DIRECT
+  - GEOSITE,geolocation-!cn,PROXY
+
+  # 10. 兜底 IP 判定与全局代理兜底
+  - GEOIP,CN,DIRECT
+  - MATCH,PROXY

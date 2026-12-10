@@ -1,0 +1,466 @@
+# Shadowrocket v2.2 -> Mihomo 规则集：PROXY（强制走代理）
+# 来源：Shadowrocket-rules-merged-v2.2.txt（原顺序中的 PROXY 规则，按原相对顺序排列）
+# 包括 Muse / Meta / OpenAI / Claude / Gemini 等 AI 与海外服务，以及 DisneyPlus 等。
+# 注意：有 2 条 DisneyPlus 的 PROXY 规则不在本文件里，它们被移到了主配置的 rules: 顶部，
+# 因为它们是 bn5x.net / omtrdc.net 这两个广告域名的子域名，原文件里 PROXY 在 REJECT 之前，
+# 必须放前面才能保持原来的效果（见主配置里的注释）。
+# 改规则只改这个文件，不用动主配置和节点。
+# 格式说明：classical rule-provider，payload 里的每条只有“类型,域名/IP”，不带动作；
+# 动作由主配置里的 RULE-SET,proxy,PROXY 这一行决定。
+payload:
+
+  # --- Gmail：gmail.com、mail.google.com（后者本已是 google.com 子域名，写出来是双保险）
+  - DOMAIN-SUFFIX,gmail.com
+  - DOMAIN-SUFFIX,mail.google.com
+
+  # --- YouTube：youtube.com、googlevideo.com、youtu.be、ytimg.com
+  - DOMAIN-SUFFIX,youtube.com
+  - DOMAIN-SUFFIX,googlevideo.com
+  - DOMAIN-SUFFIX,youtu.be
+  - DOMAIN-SUFFIX,ytimg.com
+  - DOMAIN-SUFFIX,youtube-nocookie.com
+
+  # --- X / Grok：x.com、twitter.com、twimg.com、x.ai、grok.com
+  - DOMAIN-SUFFIX,x.com
+  - DOMAIN-SUFFIX,twitter.com
+  - DOMAIN-SUFFIX,twimg.com
+  - DOMAIN-SUFFIX,x.ai
+  - DOMAIN-SUFFIX,grok.com
+
+  # --- Grok Bot：官方在 x.ai/bot，文档在 docs.x.ai，下载在 cursor.com；grokbot.com 是它的邮箱域名
+  - DOMAIN-SUFFIX,grokbot.com
+  - DOMAIN-SUFFIX,cursor.com
+
+  # --- Cue：同名产品有好几个，三个主域名都加了：Manus Cue cue.im、cueai.app、justcue.ai
+  - DOMAIN-SUFFIX,cue.im
+  - DOMAIN-SUFFIX,cueai.app
+  - DOMAIN-SUFFIX,justcue.ai
+
+  # --- Telegram：补全 telegram.com / telegram.net（原版已有 telegram.org、t.me 等）
+  - DOMAIN-SUFFIX,telegram.com
+  - DOMAIN-SUFFIX,telegram.net
+  - DOMAIN-SUFFIX,muse.ai
+  - DOMAIN-SUFFIX,meta.ai
+  - DOMAIN-SUFFIX,meta.com
+  - DOMAIN-SUFFIX,facebook.com
+  - DOMAIN-SUFFIX,fb.com
+  - DOMAIN-SUFFIX,fbcdn.net
+  - DOMAIN-SUFFIX,fbsbx.com
+  - DOMAIN-SUFFIX,instagram.com
+  - DOMAIN-SUFFIX,cdninstagram.com
+  - DOMAIN-SUFFIX,threads.net
+  - DOMAIN-SUFFIX,messenger.com
+  - DOMAIN-SUFFIX,whatsapp.com
+  - DOMAIN-SUFFIX,whatsapp.net
+  - DOMAIN-SUFFIX,openai.com
+  - DOMAIN-SUFFIX,chatgpt.com
+  - DOMAIN-SUFFIX,oaiusercontent.com
+  - DOMAIN-SUFFIX,oaistatic.com
+  - DOMAIN-SUFFIX,claude.ai
+  - DOMAIN-SUFFIX,claude.com
+  - DOMAIN-SUFFIX,anthropic.com
+  - DOMAIN-SUFFIX,gemini.google.com
+  - DOMAIN-SUFFIX,aistudio.google.com
+  - DOMAIN-SUFFIX,ai.google.dev
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com
+  - DOMAIN-SUFFIX,google.com
+  - DOMAIN-SUFFIX,googleapis.com
+  - DOMAIN-SUFFIX,gstatic.com
+  - DOMAIN-SUFFIX,googleusercontent.com
+  - DOMAIN-SUFFIX,sora.com
+  - DOMAIN-SUFFIX,chat.com
+  - DOMAIN-SUFFIX,livekit.cloud
+  - DOMAIN-SUFFIX,githubcopilot.com
+  - DOMAIN-SUFFIX,openrouter.ai
+  - DOMAIN-SUFFIX,perplexity.ai
+  - DOMAIN-SUFFIX,pplx.ai
+  - DOMAIN-SUFFIX,deepmind.com
+  - DOMAIN-SUFFIX,deepmind.google
+  - DOMAIN-SUFFIX,generativeai.google
+  - DOMAIN-SUFFIX,antigravity.google
+  - DOMAIN,antigravity-unleash.goog
+  - DOMAIN,pplx-res.cloudinary.com
+  - DOMAIN,api.statsig.com
+  - DOMAIN,api-iam.intercom.io
+  - DOMAIN,o33249.ingest.sentry.io
+  - DOMAIN,openaiapi-site.azureedge.net
+  - DOMAIN-SUFFIX,ampproject.org
+
+  # --- TED
+  - DOMAIN-SUFFIX,tedcdn.com
+
+  # --- Telegram
+  - DOMAIN-SUFFIX,t.me
+  - DOMAIN-SUFFIX,tdesktop.com
+  - DOMAIN-SUFFIX,telegra.ph
+  - DOMAIN-SUFFIX,telegram.me
+  - DOMAIN-SUFFIX,telegram.org
+  - DOMAIN-SUFFIX,telesco.pe
+  - IP-CIDR,91.108.56.0/22,no-resolve
+  - IP-CIDR,91.108.4.0/22,no-resolve
+  - IP-CIDR,91.108.8.0/22,no-resolve
+  - IP-CIDR,91.108.16.0/22,no-resolve
+  - IP-CIDR,91.108.12.0/22,no-resolve
+  - IP-CIDR,149.154.160.0/20,no-resolve
+  - IP-CIDR,91.105.192.0/23,no-resolve
+  - IP-CIDR,91.108.20.0/22,no-resolve
+  - IP-CIDR,185.76.151.0/24,no-resolve
+  - IP-CIDR,2001:B28:F23D::/48,no-resolve
+  - IP-CIDR,2001:B28:F23F::/48,no-resolve
+  - IP-CIDR,2001:67C:4E8::/48,no-resolve
+  - IP-CIDR,2001:B28:F23C::/48,no-resolve
+  - IP-CIDR,2A0A:F280::/32,no-resolve
+
+  # --- disqus
+  - DOMAIN-SUFFIX,disquscdn.com
+
+  # --- 50 whatsapp
+  - IP-CIDR,18.194.0.0/15,no-resolve
+  - IP-CIDR,34.224.0.0/12,no-resolve
+
+  # --- 54 台湾香港澳门 常用网站
+  - DOMAIN-SUFFIX,appledaily.tw
+
+  # --- 72 #112 Google Voice
+  - IP-CIDR,74.125.0.0/16,no-resolve
+
+  # --- 175 华尔街邮报
+  - DOMAIN-SUFFIX,dowjones.com
+
+  # --- 180 OneDrive（可能冗余）
+  - DOMAIN-SUFFIX,bcbits.com
+  - DOMAIN-SUFFIX,ogma.iad.appboy.com
+  - DOMAIN-SUFFIX,odc.officeapps.live.com
+  - DOMAIN-SUFFIX,skyapi.live.net
+  - DOMAIN-SUFFIX,centralus1.mediap.svc.ms
+  - DOMAIN-SUFFIX,dm.files.1drv.com
+  - DOMAIN-SUFFIX,mobile.pipe.aria.microsoft.com
+  - DOMAIN-SUFFIX,gate.hockeyapp.net
+  - DOMAIN-SUFFIX,api.onedrive.com
+  - DOMAIN-SUFFIX,vortex.data.microsoft.com
+
+  # --- 183
+  - DOMAIN-SUFFIX,mendeley.com
+
+  # --- 205 APPLE NEWS
+  - DOMAIN-SUFFIX,news-events.apple.com
+  - DOMAIN-SUFFIX,news-edge.apple.com
+  - DOMAIN-SUFFIX,apple.comscoreresearch.com
+  - DOMAIN-SUFFIX,play.itunes.apple.com
+  - DOMAIN-SUFFIX,play-cdn.itunes-apple.com.akadns.net
+  - DOMAIN-SUFFIX,cvws.apple-dns.net
+  - DOMAIN-SUFFIX,news.apple-dns.net
+  - DOMAIN-SUFFIX,gateway.fe.apple-dns.net
+  - DOMAIN-SUFFIX,akamaiedge.net
+  - DOMAIN-SUFFIX,gs-loc.apple.com
+  - DOMAIN-SUFFIX,bag.itunes.apple.com
+  - DOMAIN-SUFFIX,apple.news
+  - DOMAIN-SUFFIX,news.iadsdk.apple.com
+
+  # --- github
+  - DOMAIN-SUFFIX,raw.githubusercontent.com
+
+  # --- news
+  - DOMAIN-SUFFIX,vox.com
+
+  # --- 苹果域名及其 CDN 代理
+  - DOMAIN-SUFFIX,adcdownload.apple.com.akadns.net
+  - DOMAIN-SUFFIX,appldnld.g.aaplimg.com
+  - DOMAIN-SUFFIX,cds-cdn.v.aaplimg.com
+  - DOMAIN-SUFFIX,cds.apple.com.akadns.net
+  - DOMAIN-SUFFIX,cl1-cdn.origin-apple.com.akadns.net
+  - DOMAIN-SUFFIX,cl3-cdn.origin-apple.com.akadns.net
+  - DOMAIN-SUFFIX,cl4-cdn.origin-apple.com.akadns.net
+  - DOMAIN-SUFFIX,cl5-cdn.origin-apple.com.akadns.net
+  - DOMAIN-SUFFIX,clientflow.apple.com.akadns.net
+  - DOMAIN-SUFFIX,configuration.apple.com.akadns.net
+  - DOMAIN-SUFFIX,dd-cdn.origin-apple.com.akadns.net
+  - DOMAIN-SUFFIX,cdn.apple-mapkit.com
+  - DOMAIN-SUFFIX,gspe19-cn.ls-apple.com.akadns.net
+  - DOMAIN-SUFFIX,gs-loc-cn.apple.com
+  - DOMAIN-SUFFIX,icloud-cdn.icloud.com.akadns.net
+  - DOMAIN-SUFFIX,init-p01md-lb.push-apple.com.akadns.net
+  - DOMAIN-SUFFIX,init-p01st-lb.push-apple.com.akadns.net
+  - DOMAIN-SUFFIX,init-s01st-lb.push-apple.com.akadns.net
+  - DOMAIN-SUFFIX,itunes-apple.com.akadns.net
+  - DOMAIN-SUFFIX,mesu-china.apple.com.akadns.net
+  - DOMAIN-SUFFIX,mesu-cdn.apple.com.akadns.net
+  - DOMAIN-SUFFIX,ocsp-lb.apple.com.akadns.net
+  - DOMAIN-SUFFIX,oscdn.origin-apple.com.akadns.net
+  - DOMAIN-SUFFIX,pancake.cdn-apple.com.akadns.net
+  - DOMAIN-SUFFIX,prod-support.apple-support.akadns.net
+  - DOMAIN-SUFFIX,stocks-sparkline-lb.apple.com.akadns.net
+  - DOMAIN-SUFFIX,store.storeimages.apple.com.akadns.net
+  - DOMAIN-SUFFIX,support-china.apple-support.akadns.net
+  - DOMAIN-SUFFIX,swcatalog-cdn.apple.com.akadns.net
+  - DOMAIN-SUFFIX,swdist.apple.com.akadns.net
+  - DOMAIN-SUFFIX,swscan-cdn.apple.com.akadns.net
+  - DOMAIN-SUFFIX,valid.origin-apple.com.akadns.net
+  - DOMAIN-SUFFIX,phobos.apple.com
+
+  # --- DisneyPlus
+  - DOMAIN-SUFFIX,disney.asia
+  - DOMAIN-SUFFIX,disney.be
+  - DOMAIN-SUFFIX,disney.bg
+  - DOMAIN-SUFFIX,disney.ca
+  - DOMAIN-SUFFIX,disney.ch
+  - DOMAIN-SUFFIX,disney.co.il
+  - DOMAIN-SUFFIX,disney.co.jp
+  - DOMAIN-SUFFIX,disney.co.kr
+  - DOMAIN-SUFFIX,disney.co.th
+  - DOMAIN-SUFFIX,disney.co.uk
+  - DOMAIN-SUFFIX,disney.co.za
+  - DOMAIN-SUFFIX,disney.com
+  - DOMAIN-SUFFIX,disney.com.au
+  - DOMAIN-SUFFIX,disney.com.br
+  - DOMAIN-SUFFIX,disney.com.hk
+  - DOMAIN-SUFFIX,disney.com.tw
+  - DOMAIN-SUFFIX,disney.cz
+  - DOMAIN-SUFFIX,disney.de
+  - DOMAIN-SUFFIX,disney.dk
+  - DOMAIN-SUFFIX,disney.es
+  - DOMAIN-SUFFIX,disney.fi
+  - DOMAIN-SUFFIX,disney.fr
+  - DOMAIN-SUFFIX,disney.gr
+  - DOMAIN-SUFFIX,disney.hu
+  - DOMAIN-SUFFIX,disney.id
+  - DOMAIN-SUFFIX,disney.in
+  - DOMAIN-SUFFIX,disney.io
+  - DOMAIN-SUFFIX,disney.it
+  - DOMAIN-SUFFIX,disney.my
+  - DOMAIN-SUFFIX,disney.nl
+  - DOMAIN-SUFFIX,disney.no
+  - DOMAIN-SUFFIX,disney.ph
+  - DOMAIN-SUFFIX,disney.pl
+  - DOMAIN-SUFFIX,disney.pt
+  - DOMAIN-SUFFIX,disney.ro
+  - DOMAIN-SUFFIX,disney.ru
+  - DOMAIN-SUFFIX,disney.se
+  - DOMAIN-SUFFIX,disney.sg
+  - DOMAIN-SUFFIX,20thcenturystudios.com.au
+  - DOMAIN-SUFFIX,20thcenturystudios.com.br
+  - DOMAIN-SUFFIX,20thcenturystudios.jp
+  - DOMAIN-SUFFIX,adventuresbydisney.com
+  - DOMAIN-SUFFIX,babble.com
+  - DOMAIN-SUFFIX,babyzone.com
+  - DOMAIN-SUFFIX,bamgrid.com
+  - DOMAIN-SUFFIX,beautyandthebeastmusical.co.uk
+  - DOMAIN-SUFFIX,dilcdn.com
+  - DOMAIN-SUFFIX,disney-asia.com
+  - DOMAIN-SUFFIX,disney-discount.com
+  - DOMAIN-SUFFIX,disney-plus.net
+  - DOMAIN-SUFFIX,disney-portal.my.onetrust.com
+  - DOMAIN-SUFFIX,disney-studio.com
+  - DOMAIN-SUFFIX,disney-studio.net
+  - DOMAIN-SUFFIX,disney.my.sentry.io
+  - DOMAIN-SUFFIX,disneyadsales.com
+  - DOMAIN-SUFFIX,disneyarena.com
+  - DOMAIN-SUFFIX,disneyaulani.com
+  - DOMAIN-SUFFIX,disneybaby.com
+  - DOMAIN-SUFFIX,disneycareers.com
+  - DOMAIN-SUFFIX,disneychannelonstage.com
+  - DOMAIN-SUFFIX,disneychannelroadtrip.com
+  - DOMAIN-SUFFIX,disneycruisebrasil.com
+  - DOMAIN-SUFFIX,disneyenconcert.com
+  - DOMAIN-SUFFIX,disneyiejobs.com
+  - DOMAIN-SUFFIX,disneyinflight.com
+  - DOMAIN-SUFFIX,disneyinternational.com
+  - DOMAIN-SUFFIX,disneyinternationalhd.com
+  - DOMAIN-SUFFIX,disneyjunior.com
+  - DOMAIN-SUFFIX,disneyjuniortreataday.com
+  - DOMAIN-SUFFIX,disneylatino.com
+  - DOMAIN-SUFFIX,disneymagicmoments.co.il
+  - DOMAIN-SUFFIX,disneymagicmoments.co.uk
+  - DOMAIN-SUFFIX,disneymagicmoments.co.za
+  - DOMAIN-SUFFIX,disneymagicmoments.de
+  - DOMAIN-SUFFIX,disneymagicmoments.es
+  - DOMAIN-SUFFIX,disneymagicmoments.fr
+  - DOMAIN-SUFFIX,disneymagicmoments.gen.tr
+  - DOMAIN-SUFFIX,disneymagicmoments.gr
+  - DOMAIN-SUFFIX,disneymagicmoments.it
+  - DOMAIN-SUFFIX,disneymagicmoments.pl
+  - DOMAIN-SUFFIX,disneymagicmomentsme.com
+  - DOMAIN-SUFFIX,disneyme.com
+  - DOMAIN-SUFFIX,disneymeetingsandevents.com
+  - DOMAIN-SUFFIX,disneymovieinsiders.com
+  - DOMAIN-SUFFIX,disneymusicpromotion.com
+  - DOMAIN-SUFFIX,disneynewseries.com
+  - DOMAIN-SUFFIX,disneynow.com
+  - DOMAIN-SUFFIX,disneypeoplesurveys.com
+  - DOMAIN-SUFFIX,disneyplus.com
+  - DOMAIN-SUFFIX,disneyredirects.com
+  - DOMAIN-SUFFIX,disneysrivieraresort.com
+  - DOMAIN-SUFFIX,disneystore.com
+  - DOMAIN-SUFFIX,disneystreaming.com
+  - DOMAIN-SUFFIX,disneysubscription.com
+  - DOMAIN-SUFFIX,disneytickets.co.uk
+  - DOMAIN-SUFFIX,disneyturkiye.com.tr
+  - DOMAIN-SUFFIX,disneytvajobs.com
+  - DOMAIN-SUFFIX,disneyworld-go.com
+  - DOMAIN-SUFFIX,dssott.com
+  - DOMAIN-SUFFIX,go-disneyworldgo.com
+  - DOMAIN-SUFFIX,go.com
+  - DOMAIN-SUFFIX,mickey.tv
+  - DOMAIN-SUFFIX,moviesanywhere.com
+  - DOMAIN-SUFFIX,nomadlandmovie.ch
+  - DOMAIN-SUFFIX,playmation.com
+  - DOMAIN-SUFFIX,shopdisney.com
+  - DOMAIN-SUFFIX,shops-disney.com
+  - DOMAIN-SUFFIX,sorcerersarena.com
+  - DOMAIN-SUFFIX,spaindisney.com
+  - DOMAIN-SUFFIX,star-brasil.com
+  - DOMAIN-SUFFIX,star-latam.com
+  - DOMAIN-SUFFIX,starwars.com
+  - DOMAIN-SUFFIX,starwarsgalacticstarcruiser.com
+  - DOMAIN-SUFFIX,starwarskids.com
+  - DOMAIN-SUFFIX,streamingdisney.net
+  - DOMAIN-SUFFIX,thestationbymaker.com
+  - DOMAIN-SUFFIX,thisispolaris.com
+  - DOMAIN-SUFFIX,watchdisneyfe.com
+
+  # --- Amazon
+  - DOMAIN-SUFFIX,a2z.com
+  - DOMAIN-SUFFIX,aboutamazon.co.uk
+  - DOMAIN-SUFFIX,aboutamazon.com
+  - DOMAIN-SUFFIX,aboutamazon.com.au
+  - DOMAIN-SUFFIX,aboutamazon.de
+  - DOMAIN-SUFFIX,aboutamazon.es
+  - DOMAIN-SUFFIX,aboutamazon.eu
+  - DOMAIN-SUFFIX,aboutamazon.fr
+  - DOMAIN-SUFFIX,aboutamazon.in
+  - DOMAIN-SUFFIX,aboutamazon.it
+  - DOMAIN-SUFFIX,aboutamazon.jp
+  - DOMAIN-SUFFIX,aboutamazon.pl
+  - DOMAIN-SUFFIX,acmvalidations.com
+  - DOMAIN-SUFFIX,acmvalidationsaws.com
+  - DOMAIN-SUFFIX,aesworkshops.com
+  - DOMAIN-SUFFIX,aiv-cdn.net
+  - DOMAIN-SUFFIX,aiv-delivery.net
+  - DOMAIN-SUFFIX,alexa.com
+  - DOMAIN-SUFFIX,amaaozn.com
+  - DOMAIN-KEYWORD,amazon
+  - DOMAIN-SUFFIX,amplifyapp.com
+  - DOMAIN-SUFFIX,amplifyframework.com
+  - DOMAIN-SUFFIX,amzn.asia
+  - DOMAIN-SUFFIX,amzn.com
+  - DOMAIN-SUFFIX,amzn.to
+  - DOMAIN-SUFFIX,amznl.com
+  - DOMAIN-SUFFIX,audible.com
+  - DOMAIN-SUFFIX,avodmp4s3ww-a.akamaihd.net
+  - DOMAIN-KEYWORD,aws
+  - DOMAIN-SUFFIX,boxofficemojo.com
+  - DOMAIN-SUFFIX,cdkworkshop.com
+  - DOMAIN-SUFFIX,cloudfront.net
+  - DOMAIN-SUFFIX,createspace.com
+  - DOMAIN-SUFFIX,elasticbeanstalk.com
+  - DOMAIN-SUFFIX,gameon-masters.com
+  - DOMAIN-SUFFIX,imdb.com
+  - DOMAIN-SUFFIX,imdb.to
+  - DOMAIN-SUFFIX,kindle.co.jp
+  - DOMAIN-SUFFIX,kindle.co.uk
+  - DOMAIN-SUFFIX,kindle.com
+  - DOMAIN-SUFFIX,kindle.de
+  - DOMAIN-SUFFIX,kindle.es
+  - DOMAIN-SUFFIX,kindle.fr
+  - DOMAIN-SUFFIX,kindle.in
+  - DOMAIN-SUFFIX,kindle.it
+  - DOMAIN-SUFFIX,kindle.jp
+  - DOMAIN-SUFFIX,kindleoasis.com
+  - DOMAIN-SUFFIX,kindleoasis.info
+  - DOMAIN-SUFFIX,kindleoasis.jp
+  - DOMAIN-SUFFIX,kindleoasis.org
+  - DOMAIN-SUFFIX,kindleoasis.us
+  - DOMAIN-SUFFIX,kindleoasisnews.com
+  - DOMAIN-SUFFIX,kindleproject.com
+  - DOMAIN-SUFFIX,llnwd.net
+  - DOMAIN-SUFFIX,media-imdb.com
+  - DOMAIN-SUFFIX,prime-video.com
+  - DOMAIN-SUFFIX,primeday.info
+  - DOMAIN-SUFFIX,primevideo.cc
+  - DOMAIN-SUFFIX,primevideo.com
+  - DOMAIN-SUFFIX,primevideo.info
+  - DOMAIN-SUFFIX,primevideo.org
+  - DOMAIN-SUFFIX,primevideo.tv
+  - DOMAIN-SUFFIX,pv-cdn.net
+  - DOMAIN-SUFFIX,thinkboxsoftware.com
+  - DOMAIN-SUFFIX,wfm.com
+  - DOMAIN-SUFFIX,wholecitiesfoundation.org
+  - DOMAIN-SUFFIX,wholefoods.com
+  - DOMAIN-SUFFIX,wholefoodsmarket.co.uk
+  - DOMAIN-SUFFIX,wholefoodsmarket.com
+  - DOMAIN-SUFFIX,wholekidsfoundation.org
+  - DOMAIN-SUFFIX,wholeplanetfoundation.org
+  - DOMAIN-SUFFIX,yamaxun.com
+
+  # --- Paramount
+  - DOMAIN-SUFFIX,paramountplus.com
+
+  # --- New Bing
+  - DOMAIN-SUFFIX,bing.com
+
+  # --- DNS Leak
+  - DOMAIN-SUFFIX,dnsleaktest.com
+  - DOMAIN-SUFFIX,ipleak.net
+  - DOMAIN-SUFFIX,browserleaks.com
+  - DOMAIN-SUFFIX,browserleaks.org
+  - DOMAIN-SUFFIX,vpnunlimited.com
+  - DOMAIN-SUFFIX,whrq.net
+
+  # --- Forefront
+  - DOMAIN-SUFFIX,forefront.ai
+
+  # --- Mozilla
+  - DOMAIN-SUFFIX,mozilla.org
+
+  # --- Txt.fyi
+  - DOMAIN-SUFFIX,txt.fyi
+
+  # --- Adobe
+  - DOMAIN-SUFFIX,adobe.com
+
+  # --- AOL
+  - DOMAIN-SUFFIX,aol.com
+
+  # --- Yahoo
+  - DOMAIN-SUFFIX,yahoo.com
+
+  # --- Linkedin
+  - DOMAIN-SUFFIX,linkedin.cn
+  - DOMAIN-SUFFIX,linkedin.com
+
+  # --- Copilot
+  - DOMAIN-SUFFIX,copilot.microsoft.com
+
+  # --- hoyolab
+  - DOMAIN-SUFFIX,hoyolab.com
+
+  # --- 防止 bing 地区检测
+  - DOMAIN-SUFFIX,location.microsoft.com
+
+  # --- devv
+  - DOMAIN-SUFFIX,devv.ai
+
+  # --- 绕过蔚蓝档案日服的中国IP检测
+  - DOMAIN-SUFFIX,ba-jp-sdk.bluearchive.jp
+
+  # --- 对 Minecraft java 版官方下载源进行代理（加快速度）
+  - DOMAIN-SUFFIX,resources.download.minecraft.net
+  - DOMAIN-SUFFIX,piston-data.mojang.com
+
+  # --- GitHub在线编辑器
+  - DOMAIN-SUFFIX,github.dev
+
+  # --- 修复Minecraft Java版 Pojavlaucher iOS 版正版账号没法加载3d头颅头像的问题
+  - DOMAIN-SUFFIX,mc-heads.net
+
+  # --- 越狱下载源加速
+  - DOMAIN-SUFFIX,apt.thebigboss.org
+  - DOMAIN-SUFFIX,repo.chariz.com
+  - DOMAIN-SUFFIX,paypal.com
+  - DOMAIN-SUFFIX,paypalobjects.com
+
+  # --- 谷歌中国区域名（防止被 .cn 直连规则误抓）
+  - DOMAIN-SUFFIX,google.cn
+  - DOMAIN-SUFFIX,g.cn
+  - DOMAIN-SUFFIX,googleapis.cn
+  - DOMAIN-SUFFIX,gstatic.cn
