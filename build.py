@@ -401,11 +401,65 @@ def main() -> int:
     return 0
 
 
+def windows_import_host(lan_ranges: tuple[ipaddress.IPv4Network, ...]) -> str | None:
+    # Interface types are independent of the display language and the VPN's routes.
+    script = r"""
+foreach ($adapter in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+    $kind = $adapter.NetworkInterfaceType.ToString()
+    if ($adapter.OperationalStatus -ne 'Up' -or
+        $kind -notin @('Wireless80211', 'Ethernet', 'GigabitEthernet', 'FastEthernetT', 'FastEthernetFx')) {
+        continue
+    }
+    $properties = $adapter.GetIPProperties()
+    $gateway = $properties.GatewayAddresses | Where-Object {
+        $_.Address.AddressFamily -eq 'InterNetwork' -and $_.Address.IPAddressToString -ne '0.0.0.0'
+    } | Select-Object -First 1
+    if ($null -eq $gateway) { continue }
+    foreach ($entry in $properties.UnicastAddresses) {
+        if ($entry.Address.AddressFamily -eq 'InterNetwork' -and $entry.DuplicateAddressDetectionState -eq 'Preferred') {
+            "$kind $($entry.Address.IPAddressToString)"
+        }
+    }
+}
+"""
+    powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    result = subprocess.run(
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True,
+        check=True,
+        timeout=5,
+    )
+    candidates = set()
+    wifi = set()
+    for line in result.stdout.decode("ascii", errors="replace").splitlines():
+        kind, _, value = line.strip().partition(" ")
+        try:
+            address = ipaddress.IPv4Address(value)
+        except ipaddress.AddressValueError:
+            continue
+        if any(address in network for network in lan_ranges):
+            candidates.add(value)
+            if kind == "Wireless80211":
+                wifi.add(value)
+    preferred = wifi or candidates
+    return next(iter(preferred)) if len(preferred) == 1 else None
+
+
 def find_import_host() -> str:
     lan_ranges = tuple(
         ipaddress.IPv4Network(cidr)
         for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
     )
+
+    if sys.platform == "win32":
+        try:
+            host = windows_import_host(lan_ranges)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        else:
+            if host is not None:
+                return host
+            raise OSError("Could not select the LAN address. Use --import-host with your Wi-Fi or Ethernet IPv4 address.")
 
     # UDP connect selects the outbound interface without sending a packet.
     try:
@@ -474,7 +528,13 @@ def serve_import_profiles(host: str, make_qr) -> None:
                 pending.replace(target)
             finally:
                 pending.unlink(missing_ok=True)
-            print(f"  - .scratch/{filename}")
+            print(f"  - {target}")
+
+        if sys.platform == "win32":
+            try:
+                os.startfile(SCRATCH_DIR)
+            except OSError:
+                print(f"Open this folder to view the QR codes: {SCRATCH_DIR}")
 
         print(
             f"Import server on {host}:{server.server_port} closes in {IMPORT_SECONDS // 60} minutes. "

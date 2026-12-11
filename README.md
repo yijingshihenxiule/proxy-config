@@ -67,6 +67,8 @@ python build.py --import-qr
 - **Shadowrocket** 用相机扫 `.scratch/shadowrocket-import.png`，在 Safari 下载 `.conf`，再通过「配置 → 从云导入」从「文件」选择。进入配置界面后选中并使用新配置。
 - **Clash Verge Rev** 可直接从「本地」导入 `dist/main.yaml`。
 
-每次启动都会覆盖两张 PNG。命令窗口保持开启时才能下载，服务五分钟后自动关闭，也可以用 `Ctrl+C` 提前结束。临时链接适合一次导入，文件型配置在服务关闭后仍可使用。`.scratch/` 已被 Git 忽略。电脑有多个网卡时，可用 `--import-host 192.168.1.23` 指定 Wi-Fi 或有线网卡的 IPv4 地址。
+每次启动都会覆盖两张 PNG，并在终端显示完整路径。Windows 会打开 `.scratch` 文件夹供你查看二维码。命令窗口保持开启时才能下载，服务五分钟后自动关闭，也可以用 `Ctrl+C` 提前结束。临时链接适合一次导入，文件型配置在服务关闭后仍可使用。`.scratch/` 已被 Git 忽略。
+
+Windows 可以保持 Clash TUN 开启。脚本自动从带 IPv4 网关的 Wi-Fi 或有线网卡选地址。若电脑有多个网络，可从 `ipconfig` 查出与手机同一局域网的 IPv4，并用 `--import-host 192.168.1.23` 指定。iPhone 提示局域网权限时，允许用于扫码导入的 App 访问。
 
 如果电脑是 Mac，也可以用 AirDrop 发送配置，在 iPhone 的「文件」保存后导入。Mihomo 的机场订阅地址和手填节点可在 `src/main.yaml` 中修改后再构建，Shadowrocket 的节点在 App 内添加或更换。
