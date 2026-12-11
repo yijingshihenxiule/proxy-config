@@ -63,11 +63,13 @@ python -m pip install "qrcode[pil]"
 python build.py --import-qr
 ```
 
-- **Clash Mi** 用 App 内的扫码入口扫 `.scratch/mihomo-import.png`。也可以用相机扫码，在 Safari 下载 YAML，再从 Clash Mi 导入配置文件。保持 DNS 覆写关闭。
+- **Clash Mi** 打开完整的 `.scratch/mihomo-import.png`，用 App 内的扫码入口扫描。识别后点右上角的勾进入添加配置，再确认导入。也可以用 Safari 下载 YAML，再从 Clash Mi 导入配置文件。保持 DNS 覆写关闭。
 - **Shadowrocket** 用相机扫 `.scratch/shadowrocket-import.png`，在 Safari 下载 `.conf`，再通过「配置 → 从云导入」从「文件」选择。进入配置界面后选中并使用新配置。
 - **Clash Verge Rev** 可直接从「本地」导入 `dist/main.yaml`。
 
 每次启动都会覆盖两张 PNG，并在终端显示完整路径。Windows 会打开 `.scratch` 文件夹供你查看二维码。命令窗口保持开启时才能下载，服务五分钟后自动关闭，也可以用 `Ctrl+C` 提前结束。临时链接适合一次导入，文件型配置在服务关闭后仍可使用。`.scratch/` 已被 Git 忽略。
+
+如果扫码或 App 导入失败，先在 iPhone 的 Safari 输入终端里 `Check in your phone's browser` 后的短地址。看到 `QR import server is reachable` 后，使用 `Download main.yaml` 或 `Download shadowrocket.conf` 后的完整链接下载，再从「文件」导入。成功请求会在电脑终端显示 `HTTP 200`。如果短地址也打不开，先确认命令窗口还开着、手机和电脑处于同一局域网。
 
 Windows 可以保持 Clash TUN 开启。脚本自动从带 IPv4 网关的 Wi-Fi 或有线网卡选地址。若电脑有多个网络，可从 `ipconfig` 查出与手机同一局域网的 IPv4，并用 `--import-host 192.168.1.23` 指定。iPhone 提示局域网权限时，允许用于扫码导入的 App 访问。
 

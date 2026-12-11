@@ -482,7 +482,8 @@ def find_import_host() -> str:
 
 
 def serve_import_profiles(host: str, make_qr) -> None:
-    token = secrets.token_urlsafe(24)
+    token = secrets.token_urlsafe(16)
+    check_path = "/"
     profiles = {
         f"/{token}/main.yaml": ("main.yaml", "application/yaml", "mihomo-import.png"),
         f"/{token}/shadowrocket.conf": ("shadowrocket.conf", "text/plain; charset=utf-8", "shadowrocket-import.png"),
@@ -502,33 +503,43 @@ def serve_import_profiles(host: str, make_qr) -> None:
             self.send_profile(include_body=False)
 
         def send_profile(self, *, include_body: bool) -> None:
-            profile = profiles.get(self.path.split("?", 1)[0])
-            if profile is None:
-                self.send_error(404)
-                return
-            name, content_type, _ = profile
-            data = contents[name]
+            path = self.path.split("?", 1)[0]
+            if path == check_path:
+                name = ""
+                content_type = "text/plain; charset=utf-8"
+                data = b"QR import server is reachable. Use the full download link shown on the computer.\n"
+            else:
+                profile = profiles.get(path)
+                if profile is None:
+                    self.send_error(404)
+                    return
+                name, content_type, _ = profile
+                data = contents[name]
             self.send_response(200)
             self.send_header("Content-Type", content_type)
-            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            if name:
+                self.send_header("Content-Disposition", f'attachment; filename="{name}"')
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             if include_body:
                 self.wfile.write(data)
+                print(f"  HTTP 200: {name or 'connectivity check'}", flush=True)
 
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer((host, 0), ImportHandler) as server:
-        for route, (_, _, filename) in profiles.items():
+        base_url = f"http://{host}:{server.server_port}"
+        for route, (name, _, filename) in profiles.items():
+            url = base_url + route
             target = SCRATCH_DIR / filename
             with tempfile.NamedTemporaryFile(dir=SCRATCH_DIR, suffix=".tmp", delete=False) as image:
                 pending = Path(image.name)
             try:
-                make_qr(f"http://{host}:{server.server_port}{route}").save(pending, format="PNG")
+                make_qr(url).save(pending, format="PNG")
                 pending.replace(target)
             finally:
                 pending.unlink(missing_ok=True)
-            print(f"  - {target}")
+            print(f"  - {target}\n    Download {name}: {url}")
 
         if sys.platform == "win32":
             try:
@@ -537,7 +548,8 @@ def serve_import_profiles(host: str, make_qr) -> None:
                 print(f"Open this folder to view the QR codes: {SCRATCH_DIR}")
 
         print(
-            f"Import server on {host}:{server.server_port} closes in {IMPORT_SECONDS // 60} minutes. "
+            f"Check in your phone's browser: {base_url}{check_path}\n"
+            f"Import server closes in {IMPORT_SECONDS // 60} minutes. "
             "Press Ctrl+C when done.",
             flush=True,
         )
@@ -580,7 +592,7 @@ def cli() -> int:
     if result:
         return result
     try:
-        serve_import_profiles(host, lambda url: qrcode.make(url, image_factory=PilImage))
+        serve_import_profiles(host, lambda url: qrcode.make(url, box_size=14, image_factory=PilImage))
     except OSError as exc:
         print(f"Import QR failed: {exc}", file=sys.stderr)
         return 1
