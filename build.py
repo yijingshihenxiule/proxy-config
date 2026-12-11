@@ -18,20 +18,28 @@ Generates ready-to-subscribe artifacts in dist/:
 
 from __future__ import annotations
 
+import argparse
+import ipaddress
 import json
 import os
 import re
+import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent
 SRC_DIR = ROOT / "src"
 DIST_DIR = ROOT / "dist"
+SCRATCH_DIR = ROOT / ".scratch"
+IMPORT_SECONDS = 300
 DEFAULT_MIHOMO_EXE = r"D:\application\common\Clash Verge\verge-mihomo.exe"
 CLASH_VERGE_HOME = Path(
     r"C:\Users\yinzx\AppData\Roaming\io.github.clash-verge-rev.clash-verge-rev"
@@ -393,5 +401,131 @@ def main() -> int:
     return 0
 
 
+def find_import_host() -> str:
+    lan_ranges = tuple(
+        ipaddress.IPv4Network(cidr)
+        for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+    )
+
+    # UDP connect selects the outbound interface without sending a packet.
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 80))
+            address = ipaddress.IPv4Address(probe.getsockname()[0])
+            if any(address in network for network in lan_ranges):
+                return str(address)
+    except OSError:
+        pass
+
+    addresses = {
+        ipaddress.IPv4Address(info[4][0])
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM)
+    }
+    candidates = [address for address in addresses if any(address in network for network in lan_ranges)]
+    if len(candidates) == 1:
+        return str(candidates[0])
+    raise OSError("Could not select the LAN address. Use --import-host with your Wi-Fi or Ethernet IPv4 address.")
+
+
+def serve_import_profiles(host: str, make_qr) -> None:
+    token = secrets.token_urlsafe(24)
+    profiles = {
+        f"/{token}/main.yaml": ("main.yaml", "application/yaml", "mihomo-import.png"),
+        f"/{token}/shadowrocket.conf": ("shadowrocket.conf", "text/plain; charset=utf-8", "shadowrocket-import.png"),
+    }
+    contents = {name: (DIST_DIR / name).read_bytes() for name, _, _ in profiles.values()}
+
+    class ImportHandler(BaseHTTPRequestHandler):
+        timeout = 10
+
+        def log_message(self, format, *args):
+            pass
+
+        def do_GET(self):
+            self.send_profile(include_body=True)
+
+        def do_HEAD(self):
+            self.send_profile(include_body=False)
+
+        def send_profile(self, *, include_body: bool) -> None:
+            profile = profiles.get(self.path.split("?", 1)[0])
+            if profile is None:
+                self.send_error(404)
+                return
+            name, content_type, _ = profile
+            data = contents[name]
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if include_body:
+                self.wfile.write(data)
+
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+    with ThreadingHTTPServer((host, 0), ImportHandler) as server:
+        for route, (_, _, filename) in profiles.items():
+            target = SCRATCH_DIR / filename
+            with tempfile.NamedTemporaryFile(dir=SCRATCH_DIR, suffix=".tmp", delete=False) as image:
+                pending = Path(image.name)
+            try:
+                make_qr(f"http://{host}:{server.server_port}{route}").save(pending, format="PNG")
+                pending.replace(target)
+            finally:
+                pending.unlink(missing_ok=True)
+            print(f"  - .scratch/{filename}")
+
+        print(
+            f"Import server on {host}:{server.server_port} closes in {IMPORT_SECONDS // 60} minutes. "
+            "Press Ctrl+C when done.",
+            flush=True,
+        )
+        deadline = time.monotonic() + IMPORT_SECONDS
+        try:
+            while (remaining := deadline - time.monotonic()) > 0:
+                server.timeout = min(remaining, 1)
+                server.handle_request()
+        except KeyboardInterrupt:
+            pass
+    print("Import server closed.")
+
+
+def cli() -> int:
+    parser = argparse.ArgumentParser(description="Build the proxy profiles and rule files.")
+    parser.add_argument("--import-qr", action="store_true", help="Build and serve temporary LAN import QR codes.")
+    parser.add_argument("--import-host", type=ipaddress.IPv4Address, help="IPv4 address of the LAN interface to serve.")
+    args = parser.parse_args()
+    if not args.import_qr:
+        if args.import_host is not None:
+            parser.error("--import-host requires --import-qr")
+        return main()
+
+    if args.import_host is not None and (not args.import_host.is_private or args.import_host.is_unspecified):
+        parser.error("--import-host must be a local IPv4 address")
+    if not (SRC_DIR / "main.yaml").is_file():
+        parser.error("src/main.yaml is required to build the Mihomo import profile")
+    try:
+        import qrcode
+        from qrcode.image.pil import PilImage
+    except ImportError:
+        parser.error('QR import requires Pillow and qrcode. Run python -m pip install "qrcode[pil]".')
+
+    try:
+        host = str(args.import_host) if args.import_host is not None else find_import_host()
+    except OSError as exc:
+        parser.error(str(exc))
+
+    result = main()
+    if result:
+        return result
+    try:
+        serve_import_profiles(host, lambda url: qrcode.make(url, image_factory=PilImage))
+    except OSError as exc:
+        print(f"Import QR failed: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(cli())

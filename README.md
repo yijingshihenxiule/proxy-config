@@ -27,7 +27,7 @@
    # 或指定本次版本说明：
    .\sync.ps1 -Message "feat: 新增直连域名"
    ```
-3. 各设备客户端点一下**更新订阅**即可同步生效。
+3. Mihomo 客户端按规则集的更新间隔拉取远程规则。主配置有改动时，用新生成的 `dist/main.yaml` 更新本地配置。Shadowrocket 使用远程配置时可更新订阅，使用本地配置时可重新导入 `dist/shadowrocket.conf`。
 
 ## 首次配置 GitHub 私有仓库同步
 
@@ -46,11 +46,27 @@
      "mihomo_exe": "D:\\application\\common\\Clash Verge\\verge-mihomo.exe"
    }
    ```
-4. 运行 `.\sync.ps1` 重新生成带远程地址的 `dist/main.yaml` 并推送。
-5. **各设备订阅方式（⚠️ 私有库必须带鉴权，直接用裸 Raw 链接会报 404）**：
-   - **方式一（推荐，直接用客户端请求头鉴权）**：
-     - **Windows / MacBook（Clash Verge Rev）**：新建远程订阅 → URL 填 `https://raw.githubusercontent.com/<你的用户名>/<私有仓库名>/main/dist/main.yaml` → 在订阅设置（或高级设置 HTTP Header）中添加请求头 `Authorization: token <你的Token>`。
-     - **iPhone / iPad（Clash Mi）**：添加配置 → 填入上述 Raw 链接，并在请求头中加上 `Authorization: token <你的Token>`。
-     - **iPhone / iPad（Shadowrocket）**：若客户端版本不支持直接为配置订阅填自定义请求头，可采用下面的方式二，或通过 iOS 捷径带 Header 下载后导入。
-   - **方式二（最省心，适合所有客户端含小火箭）**：
-     - 在 Cloudflare Workers 建一个极简私有反代（校验 URL 里的自定义密钥参数后，服务端自动附加 `Authorization: token <你的Token>` 去拉取 GitHub 私有库），这样四端和小火箭都只需一条固定链接即可直接订阅更新。
+4. 运行 `.\sync.ps1`，在本机生成含远程规则集地址和鉴权信息的 `dist/main.yaml`，并将可同步的规则文件推送到远程仓库。
+5. Clash Verge Rev 和 Clash Mi 导入本地生成的 `dist/main.yaml`。该文件所引用的规则集可凭配置内的请求头从私有仓库更新。Shadowrocket 导入 `dist/shadowrocket.conf`，机场订阅和节点在 App 内单独管理。
+
+## 局域网扫码导入
+
+手机和电脑连在同一个可信局域网。首次使用时，安装二维码依赖。
+
+```powershell
+python -m pip install "qrcode[pil]"
+```
+
+运行以下命令构建配置并启动临时下载服务。
+
+```powershell
+python build.py --import-qr
+```
+
+- **Clash Mi** 用 App 内的扫码入口扫 `.scratch/mihomo-import.png`。也可以用相机扫码，在 Safari 下载 YAML，再从 Clash Mi 导入配置文件。保持 DNS 覆写关闭。
+- **Shadowrocket** 用相机扫 `.scratch/shadowrocket-import.png`，在 Safari 下载 `.conf`，再通过「配置 → 从云导入」从「文件」选择。进入配置界面后选中并使用新配置。
+- **Clash Verge Rev** 可直接从「本地」导入 `dist/main.yaml`。
+
+每次启动都会覆盖两张 PNG。命令窗口保持开启时才能下载，服务五分钟后自动关闭，也可以用 `Ctrl+C` 提前结束。临时链接适合一次导入，文件型配置在服务关闭后仍可使用。`.scratch/` 已被 Git 忽略。电脑有多个网卡时，可用 `--import-host 192.168.1.23` 指定 Wi-Fi 或有线网卡的 IPv4 地址。
+
+如果电脑是 Mac，也可以用 AirDrop 发送配置，在 iPhone 的「文件」保存后导入。Mihomo 的机场订阅地址和手填节点可在 `src/main.yaml` 中修改后再构建，Shadowrocket 的节点在 App 内添加或更换。
