@@ -73,7 +73,7 @@ python build.py --import-qr
 - **Shadowrocket** 用相机扫 `.scratch/shadowrocket-import.png`，在 Safari 下载 `.conf`，再通过「配置 → 从云导入」从「文件」选择。进入配置界面后选中并使用新配置。
 - **Clash Verge Rev** 可直接从「本地」导入 `dist/main.yaml`。
 
-PROXY、FRONT、BANK-DIRECT 和三个机场的图标来自 `assets/icons/`。配置 `publish.config.json` 的 `raw_base_url` 后，本地生成和扫码下载的 YAML 都使用同一组远程图标地址，例如 `<raw_base_url>/icons/proxy.webp`。图标发布后，即使扫码服务已关闭，客户端也可以从该地址加载图片。
+PROXY、FRONT、BANK-DIRECT 和三个机场的图标来自 `assets/icons/`。配置 `publish.config.json` 的 `raw_base_url` 后，本地生成和扫码下载的 YAML 都使用同一组远程图标地址，例如 `<raw_base_url>/icons/proxy.png`。图标发布后，即使扫码服务已关闭，客户端也可以从该地址加载图片。
 
 留空 `raw_base_url` 时，本地 YAML 会内嵌图标。此时扫码下载使用临时局域网图片地址，请在五分钟内打开代理组页面完成加载。
 

@@ -165,7 +165,7 @@ def render_asset_icons(config_text: str, raw_base_url: str) -> str:
     def render(match: re.Match[str]) -> str:
         asset = ROOT / match["path"]
         data = asset.read_bytes()
-        # Some assets use a .png extension but contain WebP data.
+        # Match the published extension and MIME type to the image contents.
         if data.startswith(b"\x89PNG\r\n\x1a\n"):
             kind = "png"
         elif data.startswith(b"RIFF") and data[8:12] == b"WEBP":

@@ -1250,8 +1250,6 @@ payload:
   - DOMAIN-SUFFIX,google-analytics.com
   - DOMAIN-SUFFIX,googletagmanager.com
 
-  # --- 它只是亚马逊广告系统域名，不是 amazon.com 购物本体，拦掉不影响买东西。
-  - DOMAIN-SUFFIX,amazon-adsystem.com
   - DOMAIN-SUFFIX,ad.qq.com
   - DOMAIN-SUFFIX,e.qq.com
   - DOMAIN-SUFFIX,gdtimg.cn
