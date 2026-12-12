@@ -13,12 +13,15 @@ Generates ready-to-subscribe artifacts in dist/:
   - dist/direct.yaml
   - dist/proxy.yaml
   - dist/main.yaml
+  - dist/icons/             (group icons served with the remote rule files)
   - dist/shadowrocket.conf  (merged Shadowrocket config with [Host], [Rule], etc.)
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import ipaddress
 import json
 import os
@@ -151,6 +154,37 @@ def build_rule_providers_block(raw_base_url: str, github_token: str) -> dict:
     }
 
 
+def render_asset_icons(config_text: str, raw_base_url: str) -> str:
+    """Publish referenced icons alongside rule files, or embed them for offline builds."""
+    base_url = raw_base_url.rstrip("/")
+    icon_path = re.compile(
+        r"""(?m)^(?P<key> +icon:[ \t]+)(?P<quote>["']?)"""
+        r"(?P<path>assets/icons/[\w-]+\.(?:png|webp))(?P=quote)(?=[ \t]*(?:[ \t]#|$))"
+    )
+
+    def render(match: re.Match[str]) -> str:
+        asset = ROOT / match["path"]
+        data = asset.read_bytes()
+        # Some assets use a .png extension but contain WebP data.
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            kind = "png"
+        elif data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+            kind = "webp"
+        else:
+            raise ValueError(f"Unsupported image format for {asset}")
+        if base_url:
+            target = DIST_DIR / "icons" / asset.with_suffix(f".{kind}").name
+            target.parent.mkdir(exist_ok=True)
+            target.write_bytes(data)
+            icon = f"{base_url}/icons/{target.name}"
+        else:
+            encoded = base64.b64encode(data).decode("ascii")
+            icon = f"data:image/{kind};base64,{encoded}"
+        return match["key"] + json.dumps(icon, ensure_ascii=False)
+
+    return icon_path.sub(render, config_text)
+
+
 def render_main_yaml(raw_base_url: str, github_token: str) -> None:
     src_text = (SRC_DIR / "main.yaml").read_text(encoding="utf-8")
     providers_dict = {"rule-providers": build_rule_providers_block(raw_base_url, github_token)}
@@ -162,14 +196,14 @@ def render_main_yaml(raw_base_url: str, github_token: str) -> None:
     if not pattern.search(src_text):
         raise ValueError("Could not find 'rule-providers:' followed by 'rules:' in src/main.yaml")
 
-    out_text = pattern.sub(providers_yaml + "\n\n", src_text, count=1)
+    out_text = render_asset_icons(pattern.sub(providers_yaml + "\n\n", src_text, count=1), raw_base_url)
     (DIST_DIR / "main.yaml").write_text(out_text, encoding="utf-8", newline="\n")
 
 
 def validate_mihomo_config(mihomo_exe: str) -> None:
     """Validate dist/main.yaml locally using verge-mihomo -t."""
     tmp_cfg = DIST_DIR / ".validate-local.tmp.yaml"
-    src_text = (SRC_DIR / "main.yaml").read_text(encoding="utf-8")
+    rendered_text = (DIST_DIR / "main.yaml").read_text(encoding="utf-8")
     # Ensure local file paths point to dist/
     local_providers = yaml.safe_dump(
         {"rule-providers": build_rule_providers_block("", "")},
@@ -178,7 +212,7 @@ def validate_mihomo_config(mihomo_exe: str) -> None:
         default_flow_style=False,
     ).rstrip()
     pattern = re.compile(r"(?ms)^rule-providers:\n.*?(?=^rules:\n)")
-    test_text = pattern.sub(local_providers + "\n\n", src_text, count=1)
+    test_text = pattern.sub(local_providers + "\n\n", rendered_text, count=1)
     # Use absolute paths to dist/ for -t validation when -d is CLASH_VERGE_HOME
     for fname in ("reject-domain.mrs", "reject-ip.mrs", "direct.yaml", "proxy.yaml"):
         test_text = test_text.replace(f"./{fname}", str(DIST_DIR / fname).replace("\\", "/"))
@@ -488,7 +522,10 @@ def serve_import_profiles(host: str, make_qr) -> None:
         f"/{token}/main.yaml": ("main.yaml", "application/yaml", "mihomo-import.png"),
         f"/{token}/shadowrocket.conf": ("shadowrocket.conf", "text/plain; charset=utf-8", "shadowrocket-import.png"),
     }
-    contents = {name: (DIST_DIR / name).read_bytes() for name, _, _ in profiles.values()}
+    downloads = {
+        route: (name, content_type, (DIST_DIR / name).read_bytes())
+        for route, (name, content_type, _) in profiles.items()
+    }
 
     class ImportHandler(BaseHTTPRequestHandler):
         timeout = 10
@@ -509,27 +546,46 @@ def serve_import_profiles(host: str, make_qr) -> None:
                 content_type = "text/plain; charset=utf-8"
                 data = b"QR import server is reachable. Use the full download link shown on the computer.\n"
             else:
-                profile = profiles.get(path)
+                profile = downloads.get(path)
                 if profile is None:
                     self.send_error(404)
                     return
-                name, content_type, _ = profile
-                data = contents[name]
+                name, content_type, data = profile
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             if name:
                 self.send_header("Content-Disposition", f'attachment; filename="{name}"')
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
+            cache_control = "private, max-age=31536000, immutable" if content_type.startswith("image/") else "no-store"
+            self.send_header("Cache-Control", cache_control)
             self.end_headers()
             if include_body:
                 self.wfile.write(data)
-                print(f"  HTTP 200: {name or 'connectivity check'}", flush=True)
+                print(f"  HTTP 200: {name or content_type}", flush=True)
 
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer((host, 0), ImportHandler) as server:
         base_url = f"http://{host}:{server.server_port}"
+
+        # Native Clash Mi loads group icons over HTTP. Serve the exact image
+        # bytes embedded by the build, keeping the on-disk profile portable.
+        def register_icon(match: re.Match[bytes]) -> bytes:
+            kind = match["kind"].decode("ascii")
+            data = base64.b64decode(match["data"], validate=True)
+            digest = hashlib.sha256(data).hexdigest()
+            route = f"/icons/{digest}.{kind}"
+            downloads[route] = ("", f"image/{kind}", data)
+            return match["key"] + f'"{base_url}{route}"'.encode("ascii")
+
         for route, (name, _, filename) in profiles.items():
+            if name == "main.yaml":
+                _, content_type, profile = downloads[route]
+                profile = re.sub(
+                    rb'(?m)^(?P<key> +icon:[ \t]+)"data:image/(?P<kind>png|webp);base64,(?P<data>[A-Za-z0-9+/=]+)"',
+                    register_icon,
+                    profile,
+                )
+                downloads[route] = (name, content_type, profile)
             url = base_url + route
             target = SCRATCH_DIR / filename
             with tempfile.NamedTemporaryFile(dir=SCRATCH_DIR, suffix=".tmp", delete=False) as image:

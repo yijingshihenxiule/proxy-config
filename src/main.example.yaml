@@ -117,15 +117,17 @@ proxy-groups:
   # 选择订阅组可直接使用该组的代理节点，选择家宽落地可走链式代理。
   - name: PROXY
     type: select
+    icon: assets/icons/proxy.png
     proxies:
+      - IPRoyal
       - SSRDOG
       - Ferrari
       - HappyVless
-      - IPRoyal
 
   # 为链式代理选择前置订阅组。
   - name: FRONT
     type: select
+    icon: assets/icons/front.png
     proxies:
       - SSRDOG
       - Ferrari
@@ -134,16 +136,19 @@ proxy-groups:
   # 各订阅组独立选节点，供 PROXY 和 FRONT 引用。
   - name: SSRDOG
     type: select
+    icon: assets/icons/ssrdog.png
     empty-fallback: REJECT
     use:
       - ssrdog
   - name: Ferrari
     type: select
+    icon: assets/icons/ferrari.png
     empty-fallback: REJECT
     use:
       - ferrari
   - name: HappyVless
     type: select
+    icon: assets/icons/happyvless.png
     empty-fallback: REJECT
     use:
       - happyvless
@@ -151,6 +156,7 @@ proxy-groups:
   # 桌面 Edge 使用此组，默认选 DIRECT。
   - name: BANK-DIRECT
     type: select
+    icon: assets/icons/direct.png
     proxies:
       - DIRECT
       - PROXY
@@ -187,6 +193,8 @@ rules:
   - DOMAIN,doh.pub,DIRECT
   - IP-CIDR,1.1.1.1/32,PROXY,no-resolve
   - IP-CIDR,8.8.8.8/32,PROXY,no-resolve
+  # 下面是为了在Flclash中仪表盘正常显示代理出口ip
+  - AND,((IN-TYPE,INNER),(OR,((DOMAIN,www.cloudflare.com),(DOMAIN,api.ip.sb),(DOMAIN,ipinfo.io),(DOMAIN,ipwho.is),(DOMAIN,get.geojs.io),(DOMAIN,api.country.is),(DOMAIN,api.ipquery.io),(DOMAIN,ident.me)))),PROXY
   - IN-TYPE,INNER,DIRECT
 
   # 私有域名与地址直连。
