@@ -134,14 +134,17 @@ proxy-groups:
   # 各订阅组独立选节点，供 PROXY 和 FRONT 引用。
   - name: SSRDOG
     type: select
+    empty-fallback: REJECT
     use:
       - ssrdog
   - name: Ferrari
     type: select
+    empty-fallback: REJECT
     use:
       - ferrari
   - name: HappyVless
     type: select
+    empty-fallback: REJECT
     use:
       - happyvless
 
@@ -194,9 +197,10 @@ rules:
   - PROCESS-NAME,msedge.exe,BANK-DIRECT
   - PROCESS-NAME,Microsoft Edge,BANK-DIRECT
 
-  # 桌面 Chrome 拒绝 UDP 443，其余在此匹配的 UDP 交给 PROXY。
+  # 桌面 Chrome 拒绝 UDP 443。其余 UDP 由节点转发，节点不支持 UDP 时拒绝。
   - AND,((OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,Google Chrome),(PROCESS-NAME,Google Chrome Helper))),(NETWORK,udp),(DST-PORT,443)),REJECT
   - AND,((OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,Google Chrome),(PROCESS-NAME,Google Chrome Helper))),(NETWORK,udp)),PROXY
+  - AND,((OR,((PROCESS-NAME,chrome.exe),(PROCESS-NAME,Google Chrome),(PROCESS-NAME,Google Chrome Helper))),(NETWORK,udp)),REJECT
 
   # Disney+ 的两个例外必须先于广告拦截。
   - DOMAIN-SUFFIX,disneyplus.bn5x.net,PROXY

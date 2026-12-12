@@ -13,7 +13,7 @@
   - `src/rules-proxy.yaml`：强制走代理的域名/IP 规则。
   - `src/rules-reject.yaml`：5.2 万条去广告/追踪域名与 IP 规则。
 - **`dist/`（脚本自动生成，勿手动修改）**：
-  - `dist/main.yaml`：**（纯本地，不入库）** 供本机（或拷贝一次给 MacBook）Clash Verge Rev 导入的主配置，其内部 `rule-providers` 会自动从 GitHub 拉取下面 4 个纯规则文件。
+  - `dist/main.yaml`：**（纯本地，不入库）** 供 Windows / macOS 的 Clash Verge Rev 和 iPhone / iPad 的 Clash Mi 导入。配置中的 `rule-providers` 会从 GitHub 拉取下面 4 个纯规则文件。
   - `dist/reject-domain.mrs` & `dist/reject-ip.mrs`：编译后的二进制 `.mrs` 去广告规则集。
   - `dist/direct.yaml` & `dist/proxy.yaml`：供远程 `rule-providers` 拉取的规则文件。
   - `dist/shadowrocket.conf`：供 iPhone / iPad（及 Mac 小火箭）远程订阅更新的完整规则配置（含 `[Host]` 阿里 DoH 分流、银行直连前置、STUN 防泄露、改良版 A `China_Domain.list` 长尾域名集与 `.cn` 兜底；节点在小火箭内单独添加即可）。
@@ -28,6 +28,11 @@
    .\sync.ps1 -Message "feat: 新增直连域名"
    ```
 3. Mihomo 客户端按规则集的更新间隔拉取远程规则。主配置有改动时，用新生成的 `dist/main.yaml` 更新本地配置。Shadowrocket 使用远程配置时可更新订阅，使用本地配置时可重新导入 `dist/shadowrocket.conf`。
+
+### UDP 拒绝兜底
+
+- **Mihomo** 在桌面 Chrome 的 `UDP → PROXY` 后紧跟同条件的 `REJECT`。节点支持 UDP 时照常代理，节点不支持 UDP 时拒绝。该进程规则依赖桌面进程识别。只含订阅节点的策略组为空时也会拒绝。
+- **Shadowrocket** 在全局路由选择「配置」，由 `udp-policy-not-supported-behaviour = REJECT` 处理命中代理规则但节点不支持 UDP 的流量。原有直连和 QUIC 规则按各自优先级执行。
 
 ## 首次配置 GitHub 私有仓库同步
 
