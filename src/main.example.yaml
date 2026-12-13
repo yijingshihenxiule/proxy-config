@@ -7,6 +7,11 @@ mode: rule
 log-level: info
 ipv6: false
 
+# 开启统一延迟
+unified-delay: true
+# 开启 TCP 并发连接
+tcp-concurrent: true
+
 # 提取 HTTP、TLS 和 QUIC 中的域名，补充按域名分流。
 sniffer:
   enable: true
@@ -62,8 +67,8 @@ dns:
       - https://doh.pub/dns-query
   # 默认海外 DoH。rules 开头的 IP 规则将这些上游连接交给 PROXY。
   nameserver:
-    - https://1.1.1.1/dns-query
-    - https://8.8.8.8/dns-query
+    - https://1.1.1.1/dns-query#PROXY
+    - https://8.8.8.8/dns-query#PROXY
 
 proxies:
   # 停用的备用 Shadowsocks 落地节点。
