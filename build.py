@@ -380,6 +380,11 @@ def export_desensitized_main_example() -> None:
     text = re.sub(r"(?m)^(\s*#?\s*username:\s*).+$", r'\1"REDACTED"', text)
     text = re.sub(r"(?m)^(\s*#?\s*password:\s*).+$", r'\1"REDACTED"', text)
     text = re.sub(
+        r"(?m)^(\s*#?\s*(?:uuid|public-key|short-id):\s*).+$",
+        r'\1"REDACTED"',
+        text
+    )
+    text = re.sub(
         r'(?m)^(\s*#?\s*url:[ \t]+)(?!http://www\.gstatic\.com).+$',
         r'\1"REDACTED_SUBSCRIPTION_URL"',
         text,

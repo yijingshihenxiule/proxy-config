@@ -90,6 +90,22 @@ proxies:
     udp: true
     dialer-proxy: FRONT
 
+  # PPFlight 前置节点，VLESS + Reality + Vision
+  - name: PPFlight-LiteS2
+    type: vless
+    server: "REDACTED"
+    port: 10000
+    uuid: "REDACTED"
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.mozilla.org
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: "REDACTED"
+      short-id: "REDACTED"
+
 proxy-providers:
   ssrdog:
     type: http
@@ -134,6 +150,7 @@ proxy-groups:
     type: select
     icon: assets/icons/front.png
     proxies:
+      - PPFlight-LiteS2
       - SSRDOG
       - Ferrari
       - HappyVless
@@ -198,8 +215,10 @@ rules:
   - DOMAIN,doh.pub,DIRECT
   - IP-CIDR,1.1.1.1/32,PROXY,no-resolve
   - IP-CIDR,8.8.8.8/32,PROXY,no-resolve
-  # 下面是为了在Flclash中仪表盘正常显示代理出口ip
+  # 下面是为了在FlClash中仪表盘正常显示代理出口ip
   - AND,((IN-TYPE,INNER),(OR,((DOMAIN,www.cloudflare.com),(DOMAIN,api.ip.sb),(DOMAIN,ipinfo.io),(DOMAIN,ipwho.is),(DOMAIN,get.geojs.io),(DOMAIN,api.country.is),(DOMAIN,api.ipquery.io),(DOMAIN,ident.me)))),PROXY
+  # mihomo内部的github访问走前置节点
+  - AND,((IN-TYPE,INNER),(OR,((DOMAIN-SUFFIX,github.com),(DOMAIN-SUFFIX,githubusercontent.com)))),FRONT
   - IN-TYPE,INNER,DIRECT
 
   # 私有域名与地址直连。
