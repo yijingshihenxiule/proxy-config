@@ -105,6 +105,7 @@ proxies:
     reality-opts:
       public-key: "REDACTED"
       short-id: "REDACTED"
+      support-x25519mlkem768: true
 
 proxy-providers:
   ssrdog:
