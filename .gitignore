@@ -1,7 +1,4 @@
-# Private configuration and generated profiles
-publish.config.json
-src/main.yaml
-dist/main.yaml
+# Local untracked temporary artifacts
 dist/fat_tiger.yaml
 dist/.validate-local.tmp.yaml
 

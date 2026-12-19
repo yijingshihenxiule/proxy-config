@@ -33,9 +33,9 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 import yaml
 
 ROOT = Path(__file__).resolve().parent
@@ -129,7 +129,13 @@ def build_rule_providers_block(raw_base_url: str, github_token: str) -> dict:
     """Construct the rule-providers dict for dist/main.yaml."""
     base = raw_base_url.rstrip("/")
     use_http = bool(base)
-    headers = {"Authorization": [f"token {github_token}"]} if (use_http and github_token) else None
+    headers = None
+    if use_http and github_token:
+        if urlsplit(base).hostname != "raw.githubusercontent.com":
+            raise ValueError(
+                "github_token is only permitted when raw_base_url uses raw.githubusercontent.com"
+            )
+        headers = {"Authorization": [f"token {github_token}"]}
 
     def make_entry(name: str, behavior: str, fmt: str, filename: str) -> dict:
         entry: dict = {
@@ -247,9 +253,8 @@ def generate_shadowrocket_conf(
     reject_rules: list[str], direct_rules: list[str], proxy_rules: list[str]
 ) -> None:
     """Build dist/shadowrocket.conf from the three Mihomo rule sources."""
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     lines: list[str] = [
-        f"# Shadowrocket Auto-Generated Config ({now_str})",
+        "# Shadowrocket Auto-Generated Config",
         "[General]",
         "hijack-dns = 8.8.8.8:53",
         "ipv6 = false",

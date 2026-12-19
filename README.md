@@ -11,7 +11,7 @@
 | `src/main.yaml` | `dist/main.yaml` | 生成供 Clash Verge Rev、Clash Mi 等 Mihomo 客户端导入的个人配置 |
 | 三份分流规则 | `dist/shadowrocket.conf` | 供 Shadowrocket 导入或订阅，节点在客户端单独配置 |
 
-Shadowrocket 配置包含国内域名的 DNS 分流、银行域名直连、STUN 拒绝规则和 `.cn` 直连兜底。Mihomo 配置为桌面 Chrome 的 UDP 代理规则设置了拒绝兜底，Shadowrocket 通过 `udp-policy-not-supported-behaviour` 处理代理节点不支持 UDP 的情况。
+Shadowrocket 配置包含国内域名的 DNS 分流、银行域名直连、STUN 代理防泄露规则和 `.cn` 直连兜底。Mihomo 配置将桌面 Chrome 的 UDP 全部拒绝以迫使 QUIC 回退到 TCP 并阻断 WebRTC UDP 通道，Shadowrocket 通过 `udp-policy-not-supported-behaviour` 处理代理节点不支持 UDP 的情况。
 
 ## 构建
 
@@ -22,7 +22,7 @@ python -m pip install PyYAML
 python build.py
 ```
 
-构建脚本编译 MRS 规则集，生成客户端配置，并使用 Mihomo 校验主配置。默认从 `PATH` 查找 `mihomo` 或 `verge-mihomo`。需要指定可执行文件或远程规则来源时，将 `publish.config.example.json` 复制为 `publish.config.json`，按需填写以下字段。
+构建脚本编译 MRS 规则集，生成客户端配置，并使用 Mihomo 校验主配置。默认从 `PATH` 查找 `mihomo` 或 `verge-mihomo`。需要指定可执行文件或远程规则来源时，在本地工作目录创建或编辑 `publish.config.json`（该文件仅由本地仓库管理，不随发布脚本上传），按需填写以下字段。
 
 | 字段 | 用途 |
 | --- | --- |
