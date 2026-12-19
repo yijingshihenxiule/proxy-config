@@ -43,10 +43,9 @@ SRC_DIR = ROOT / "src"
 DIST_DIR = ROOT / "dist"
 SCRATCH_DIR = ROOT / ".scratch"
 IMPORT_SECONDS = 300
-DEFAULT_MIHOMO_EXE = r"D:\application\common\Clash Verge\verge-mihomo.exe"
-CLASH_VERGE_HOME = Path(
-    r"C:\Users\yinzx\AppData\Roaming\io.github.clash-verge-rev.clash-verge-rev"
-)
+# Reuse the installed geodata when validating rules that reference geosite.
+_appdata = os.environ.get("APPDATA")
+CLASH_VERGE_HOME = Path(_appdata) / "io.github.clash-verge-rev.clash-verge-rev" if _appdata else DIST_DIR
 
 # Shadowrocket-specific bank domains (iOS/iPadOS has no PROCESS-NAME)
 SR_BANK_DOMAINS = [
@@ -251,7 +250,6 @@ def generate_shadowrocket_conf(
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     lines: list[str] = [
         f"# Shadowrocket Auto-Generated Config ({now_str})",
-        f"# Source: {SRC_DIR} (single source of truth)",
         "[General]",
         "hijack-dns = 8.8.8.8:53",
         "ipv6 = false",
@@ -369,38 +367,18 @@ def generate_shadowrocket_conf(
     (DIST_DIR / "shadowrocket.conf").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
-def export_desensitized_main_example() -> None:
-    """Export src/main.example.yaml with node secrets & subscription URLs redacted for safe Git tracking."""
-    src_main = SRC_DIR / "main.yaml"
-    if not src_main.exists():
-        return
-    text = src_main.read_text(encoding="utf-8")
-    text = re.sub(r"(?m)^(\s*#?\s*server:\s*).+$", r'\1"REDACTED"', text)
-    text = re.sub(r"(?m)^(\s*#?\s*port:\s*)\d+\s*$", r"\g<1>10000", text)
-    text = re.sub(r"(?m)^(\s*#?\s*username:\s*).+$", r'\1"REDACTED"', text)
-    text = re.sub(r"(?m)^(\s*#?\s*password:\s*).+$", r'\1"REDACTED"', text)
-    text = re.sub(
-        r"(?m)^(\s*#?\s*(?:uuid|public-key|short-id):\s*).+$",
-        r'\1"REDACTED"',
-        text
-    )
-    text = re.sub(
-        r'(?m)^(\s*#?\s*url:[ \t]+)(?!http://www\.gstatic\.com).+$',
-        r'\1"REDACTED_SUBSCRIPTION_URL"',
-        text,
-    )
-    (SRC_DIR / "main.example.yaml").write_text(text, encoding="utf-8", newline="\n")
-
-
 def main() -> int:
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     pub_cfg = load_publish_config()
-    mihomo_exe = pub_cfg.get("mihomo_exe") or DEFAULT_MIHOMO_EXE
+    configured_core = pub_cfg.get("mihomo_exe")
+    mihomo_exe = shutil.which(configured_core) if configured_core else (
+        shutil.which("mihomo") or shutil.which("verge-mihomo")
+    )
     raw_base_url = pub_cfg.get("raw_base_url", "")
     github_token = pub_cfg.get("github_token", "")
 
-    if not Path(mihomo_exe).exists():
-        print(f"ERROR: mihomo executable not found at {mihomo_exe}", file=sys.stderr)
+    if not mihomo_exe:
+        print("Set mihomo_exe in publish.config.json or install Mihomo on PATH.", file=sys.stderr)
         return 1
 
     print("[1/5] Loading source rules...")
@@ -417,8 +395,7 @@ def main() -> int:
     shutil.copyfile(SRC_DIR / "rules-direct.yaml", DIST_DIR / "direct.yaml")
     shutil.copyfile(SRC_DIR / "rules-proxy.yaml", DIST_DIR / "proxy.yaml")
 
-    print("[4/5] Rendering local dist/main.yaml, exporting desensitized main.example.yaml, and validating...")
-    export_desensitized_main_example()
+    print("[4/5] Rendering local dist/main.yaml and validating...")
     if (SRC_DIR / "main.yaml").exists():
         render_main_yaml(raw_base_url, github_token)
         validate_mihomo_config(mihomo_exe)

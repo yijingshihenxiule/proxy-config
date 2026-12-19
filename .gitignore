@@ -1,7 +1,9 @@
-# 本地发布配置与含节点账密的主配置（严禁上传 GitHub，彻底防泄露）
+# Private configuration and generated profiles
 publish.config.json
 src/main.yaml
 dist/main.yaml
+dist/fat_tiger.yaml
+dist/.validate-local.tmp.yaml
 
 .idea/
 __pycache__/
