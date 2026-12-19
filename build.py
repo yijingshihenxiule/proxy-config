@@ -162,6 +162,8 @@ def build_rule_providers_block(raw_base_url: str, github_token: str) -> dict:
 def render_asset_icons(config_text: str, raw_base_url: str) -> str:
     """Publish referenced icons alongside rule files, or embed them for offline builds."""
     base_url = raw_base_url.rstrip("/")
+    if base_url and (DIST_DIR / "icons").is_dir():
+        shutil.rmtree(DIST_DIR / "icons")
     icon_path = re.compile(
         r"""(?m)^(?P<key> +icon:[ \t]+)(?P<quote>["']?)"""
         r"(?P<path>assets/icons/[\w-]+\.(?:png|webp))(?P=quote)(?=[ \t]*(?:[ \t]#|$))"

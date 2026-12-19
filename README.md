@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | `src/rules-direct.yaml`、`src/rules-proxy.yaml` | `dist/direct.yaml`、`dist/proxy.yaml` | 指定直连或代理的域名和 IP |
 | `src/rules-reject.yaml` | `dist/reject-domain.mrs`、`dist/reject-ip.mrs` | 分别按域名和 IP 拦截广告及追踪请求 |
-| `src/main.yaml` | `dist/main.yaml` | 生成供 Clash Verge Rev、Clash Mi 等 Mihomo 客户端导入的个人配置 |
+| `src/main.yaml` | `dist/main.yaml` | 生成供 FlClash、Clash Verge Rev、Clash Mi 等 Mihomo 客户端导入的个人配置 |
 | 三份分流规则 | `dist/shadowrocket.conf` | 供 Shadowrocket 导入或订阅，节点在客户端单独配置 |
 
-Shadowrocket 配置包含国内域名的 DNS 分流、银行域名直连、STUN 代理防泄露规则和 `.cn` 直连兜底。Mihomo 配置将桌面 Chrome 的 UDP 全部拒绝以迫使 QUIC 回退到 TCP 并阻断 WebRTC UDP 通道，Shadowrocket 通过 `udp-policy-not-supported-behaviour` 处理代理节点不支持 UDP 的情况。
+Shadowrocket 配置包含国内域名的 DNS 分流、银行域名直连、STUN 代理防泄露规则和 `.cn` 直连兜底。Mihomo 配置同样内置银行域名直连兜底与移动端 STUN 代理防泄露规则，并将桌面浏览器（Chrome / Edge / Safari）的 UDP 全部拒绝以迫使 QUIC 回退到 TCP 并阻断 WebRTC UDP 通道；Shadowrocket 通过 `udp-policy-not-supported-behaviour` 处理代理节点不支持 UDP 的情况。
 
 ## 构建
 

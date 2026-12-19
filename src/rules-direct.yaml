@@ -16,7 +16,7 @@ payload:
   - DOMAIN-SUFFIX,wechat.com
   - DOMAIN-SUFFIX,weixin110.qq.com
 
-  # --- 注：wise.com / ifastgb.com / starryblu.com 已改由主配置按专用浏览器进程（msedge.exe -> BANK-DIRECT）整进程直连，不再放在此处避免双 IP 分裂。
+  # --- 注：wise.com / ifastgb.com / starryblu.com 等 8 个境外 CN-KYC 银行域名已在主配置与小火箭顶部（REJECT 之前）显式直连兜底；办理高敏业务时建议直接关闭代理以彻底避免第三方风控组件双 IP。
 
   # --- 字节跳动
   - DOMAIN-SUFFIX,douyin.com
